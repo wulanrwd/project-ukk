@@ -1,0 +1,67 @@
+<?php
+session_start();
+include "../inc/koneksi.php";
+
+// Cek apakah user sudah login
+if (!isset($_SESSION['user_id'])) {
+    header("Location: login.php");
+    exit();
+}
+
+// Ambil data user dari session
+$user_id = $_SESSION['user_id'];
+$user_nama = $_SESSION['user_nama'];
+$user_role = $_SESSION['user_role'];
+
+// Proses form submission
+$pesan_sukses = "";
+$pesan_error = "";
+
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $judul_masalah = mysqli_real_escape_string($config, $_POST['judul_masalah']);
+    $jenis_laporan = mysqli_real_escape_string($config, $_POST['jenis_laporan']);
+    $deskripsi = mysqli_real_escape_string($config, $_POST['deskripsi']);
+    $tanggal_laporan = date('Y-m-d H:i:s');
+    
+    // Handle file upload
+    $nama_file = "";
+    if (isset($_FILES['bukti']) && $_FILES['bukti']['error'] == 0) {
+        $ekstensi_diperbolehkan = array('jpg', 'jpeg', 'png', 'gif', 'pdf');
+        $nama_file = $_FILES['bukti']['name'];
+        $ekstensi_file = strtolower(pathinfo($nama_file, PATHINFO_EXTENSION));
+        $ukuran_file = $_FILES['bukti']['size'];
+        $file_tmp = $_FILES['bukti']['tmp_name'];
+        
+        if (in_array($ekstensi_file, $ekstensi_diperbolehkan)) {
+            if ($ukuran_file < 5000000) { // Max 5MB
+                $nama_file_unik = uniqid() . '_' . time() . '.' . $ekstensi_file;
+                $tujuan_upload = '../uploads/' . $nama_file_unik;
+                
+                if (move_uploaded_file($file_tmp, $tujuan_upload)) {
+                    $nama_file = $nama_file_unik;
+                } else {
+                    $pesan_error = "Gagal mengupload file.";
+                }
+            } else {
+                $pesan_error = "Ukuran file terlalu besar. Maksimal 5MB.";
+            }
+        } else {
+            $pesan_error = "Ekstensi file tidak diperbolehkan. Hanya JPG, JPEG, PNG, GIF, dan PDF.";
+        }
+    }
+    
+    if (empty($pesan_error)) {
+        // Insert data ke database
+        $query = "INSERT INTO pengaduan (tgl_pengaduan, `no_induk`, judul_pengaduan, isi_laporan, foto, status) 
+                  VALUES ('$tanggal_laporan', '$user_id', '$judul_masalah', '$deskripsi', '$nama_file', 'proses')";
+        
+        if (mysqli_query($config, $query)) {
+            $pesan_sukses = "Laporan berhasil dikirim!";
+            // Reset form
+            $_POST = array();
+        } else {
+            $pesan_error = "Terjadi kesalahan: " . mysqli_error($config);
+        }
+    }
+}
+?>
