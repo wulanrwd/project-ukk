@@ -1,0 +1,10 @@
+# Project root gitignore
+sigma-backend/.env
+sigma-backend/vendor/
+sigma-frontend/node_modules/
+sigma-frontend/dist/
+.idea/
+.vscode/
+*.txt
+# Unless you want the txt files... but tables/db_info might be sensitive
+!README.md

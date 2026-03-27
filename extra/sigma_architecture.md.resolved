@@ -1,0 +1,427 @@
+# SIGMA — Sistem Informasi Gangguan dan Masalah
+
+> School Complaint Reporting System — Architecture Design Document
+
+---
+
+## 1. System Architecture
+
+SIGMA uses a **decoupled SPA architecture**: a React frontend communicates with a Laravel backend exclusively through a RESTful JSON API.
+
+```mermaid
+graph LR
+    subgraph Client
+        A["React SPA<br/>(Vite + React Router)"]
+    end
+
+    subgraph Server
+        B["Laravel API<br/>(REST + Sanctum)"]
+        C[(MySQL Database)]
+        D["Storage<br/>(Local / S3)"]
+    end
+
+    A -- "HTTP/JSON<br/>Bearer Token" --> B
+    B --> C
+    B --> D
+```
+
+### Tech Stack
+
+| Layer | Technology | Purpose |
+|---|---|---|
+| Frontend | React 18 + Vite | SPA with client-side routing |
+| HTTP Client | Axios | API calls with interceptors |
+| State | React Context / Zustand | Auth state & global UI state |
+| Styling | Tailwind CSS | Rapid UI development |
+| Backend | Laravel 11 | REST API, business logic |
+| Auth | Laravel Sanctum (SPA mode) | Cookie-based SPA authentication |
+| Database | MySQL 8 | Relational data storage |
+| File Storage | Laravel Storage (local) | Report attachments (photos) |
+| Notifications | Laravel Notifications | Email / in-app notifications |
+
+### Deployment (Simple)
+
+```
+┌──────────────────────────────────────────┐
+│  Single Server (e.g. VPS / XAMPP local)  │
+│                                          │
+│  ┌──────────┐       ┌──────────────┐     │
+│  │  Nginx / │       │   PHP-FPM    │     │
+│  │  Apache  │──────▶│   Laravel    │     │
+│  │  (serve  │       │   (API)      │     │
+│  │  React   │       └──────┬───────┘     │
+│  │  build)  │              │             │
+│  └──────────┘         ┌────▼────┐        │
+│                       │  MySQL  │        │
+│                       └─────────┘        │
+└──────────────────────────────────────────┘
+```
+
+For a student project, the React production build is served as static files by the same web server (Apache/Nginx) that proxies `/api/*` to Laravel.
+
+---
+
+## 2. User Roles
+
+SIGMA defines **5 roles** with hierarchical permissions:
+
+| # | Role | Description | Key Permissions |
+|---|---|---|---|
+| 1 | **Student** (`student`) | Students who report problems | Create reports, track own reports |
+| 2 | **Teacher** (`teacher`) | Teachers who report problems | Create reports, track own reports |
+| 3 | **Staff** (`staff`) | School staff (e.g. security, janitor) | Create reports, track own reports |
+| 4 | **Division Head** (`division_head`) | Head of a school division (e.g. Sarana Prasarana, Kesiswaan) | Manage assigned reports, update status, respond |
+| 5 | **Admin** (`admin`) | System admin (e.g. Vice Principal) | Full control: manage users, assign reports, view analytics |
+
+### Role Hierarchy
+
+```mermaid
+graph TD
+    Admin["🛡️ Admin"]
+    DivHead["📋 Division Head"]
+    Reporter["📝 Reporter<br/>(Student / Teacher / Staff)"]
+
+    Admin -->|manages all| DivHead
+    Admin -->|assigns reports to| DivHead
+    DivHead -->|resolves reports from| Reporter
+    Reporter -->|creates reports| Admin
+```
+
+> [!TIP]
+> **Student, Teacher, and Staff** share the same *reporter* capabilities. The role distinction is stored for analytics (e.g. "which role submits the most reports?") and potential future permission differences.
+
+---
+
+## 3. Main Features
+
+### 3.1 Reporter Features (Student / Teacher / Staff)
+- ✅ Register & login
+- ✅ Create a new complaint report (with category, description, photo attachment, urgency level)
+- ✅ Track report status (Pending → Assigned → In Progress → Resolved → Closed)
+- ✅ View own report history
+- ✅ Add follow-up comments on own reports
+- ✅ Receive notifications on status changes
+
+### 3.2 Division Head Features
+- ✅ View reports assigned to their division
+- ✅ Update report status (In Progress / Resolved)
+- ✅ Add response/comments to reports
+- ✅ View division-level statistics
+
+### 3.3 Admin Features
+- ✅ Dashboard with analytics (total reports, by category, by status, by division)
+- ✅ View all reports
+- ✅ Assign/reassign reports to divisions
+- ✅ Manage users (CRUD)
+- ✅ Manage divisions (CRUD)
+- ✅ Manage report categories
+- ✅ Export reports (CSV)
+
+### 3.4 System Features
+- ✅ Role-based access control (middleware)
+- ✅ File upload for photo evidence
+- ✅ In-app notification system
+- ✅ Search and filter reports
+
+---
+
+## 4. Data Flow
+
+### 4.1 Report Submission Flow
+
+```mermaid
+sequenceDiagram
+    actor R as Reporter
+    participant FE as React Frontend
+    participant API as Laravel API
+    participant DB as MySQL
+    participant N as Notification
+
+    R->>FE: Fill out report form
+    FE->>FE: Client-side validation
+    FE->>API: POST /api/reports (multipart/form-data)
+    API->>API: Validate & authorize (Sanctum)
+    API->>DB: Insert report (status: "pending")
+    API->>DB: Store attachment metadata
+    API->>N: Notify Admin (new report)
+    API-->>FE: 201 Created { report }
+    FE-->>R: Show success message
+```
+
+### 4.2 Report Assignment Flow
+
+```mermaid
+sequenceDiagram
+    actor A as Admin
+    participant FE as React Frontend
+    participant API as Laravel API
+    participant DB as MySQL
+    participant N as Notification
+
+    A->>FE: Select report → Assign to Division
+    FE->>API: PATCH /api/reports/{id}/assign
+    API->>DB: Update report (division_id, status: "assigned")
+    API->>N: Notify Division Head
+    API->>N: Notify Reporter (report assigned)
+    API-->>FE: 200 OK { updated report }
+```
+
+### 4.3 Report Resolution Flow
+
+```mermaid
+sequenceDiagram
+    actor DH as Division Head
+    participant FE as React Frontend
+    participant API as Laravel API
+    participant DB as MySQL
+    participant N as Notification
+
+    DH->>FE: Update status → "resolved" + add response
+    FE->>API: PATCH /api/reports/{id}/status
+    API->>DB: Update status, save response
+    API->>N: Notify Reporter (resolved)
+    API-->>FE: 200 OK
+```
+
+### 4.4 Authentication Flow (Sanctum SPA)
+
+```mermaid
+sequenceDiagram
+    participant FE as React SPA
+    participant API as Laravel API
+
+    FE->>API: GET /sanctum/csrf-cookie
+    API-->>FE: Set XSRF-TOKEN cookie
+    FE->>API: POST /api/login { email, password }
+    API-->>FE: 200 OK + session cookie
+    FE->>API: GET /api/user (with cookie)
+    API-->>FE: { user, role }
+```
+
+---
+
+## 5. API Design
+
+All endpoints are prefixed with `/api` and return JSON.
+
+### 5.1 Authentication
+
+| Method | Endpoint | Description | Auth |
+|---|---|---|---|
+| `GET` | `/sanctum/csrf-cookie` | Get CSRF token | ❌ |
+| `POST` | `/api/register` | Register new user | ❌ |
+| `POST` | `/api/login` | Login | ❌ |
+| `POST` | `/api/logout` | Logout | ✅ |
+| `GET` | `/api/user` | Get current user | ✅ |
+
+### 5.2 Reports
+
+| Method | Endpoint | Description | Roles |
+|---|---|---|---|
+| `GET` | `/api/reports` | List reports (filtered by role) | All |
+| `POST` | `/api/reports` | Create new report | Student, Teacher, Staff |
+| `GET` | `/api/reports/{id}` | View report detail | Owner, Division Head, Admin |
+| `PATCH` | `/api/reports/{id}` | Update own report | Owner (only if pending) |
+| `DELETE` | `/api/reports/{id}` | Delete own report | Owner (only if pending) |
+| `PATCH` | `/api/reports/{id}/assign` | Assign to division | Admin |
+| `PATCH` | `/api/reports/{id}/status` | Update status | Division Head, Admin |
+
+### 5.3 Comments
+
+| Method | Endpoint | Description | Roles |
+|---|---|---|---|
+| `GET` | `/api/reports/{id}/comments` | List comments | Owner, Division Head, Admin |
+| `POST` | `/api/reports/{id}/comments` | Add comment | Owner, Division Head, Admin |
+
+### 5.4 Admin Endpoints
+
+| Method | Endpoint | Description | Roles |
+|---|---|---|---|
+| `GET` | `/api/admin/users` | List all users | Admin |
+| `POST` | `/api/admin/users` | Create user | Admin |
+| `PATCH` | `/api/admin/users/{id}` | Update user | Admin |
+| `DELETE` | `/api/admin/users/{id}` | Delete user | Admin |
+| `GET` | `/api/admin/divisions` | List divisions | Admin |
+| `POST` | `/api/admin/divisions` | Create division | Admin |
+| `PATCH` | `/api/admin/divisions/{id}` | Update division | Admin |
+| `DELETE` | `/api/admin/divisions/{id}` | Delete division | Admin |
+| `GET` | `/api/admin/categories` | List categories | Admin |
+| `POST` | `/api/admin/categories` | Create category | Admin |
+| `PATCH` | `/api/admin/categories/{id}` | Update category | Admin |
+| `DELETE` | `/api/admin/categories/{id}` | Delete category | Admin |
+| `GET` | `/api/admin/dashboard` | Dashboard analytics | Admin |
+| `GET` | `/api/admin/reports/export` | Export reports CSV | Admin |
+
+### 5.5 Lookup Endpoints
+
+| Method | Endpoint | Description | Roles |
+|---|---|---|---|
+| `GET` | `/api/categories` | List report categories | All authenticated |
+| `GET` | `/api/divisions` | List school divisions | All authenticated |
+
+### 5.6 Standard API Response Format
+
+```json
+// Success
+{
+  "success": true,
+  "message": "Report created successfully",
+  "data": { ... }
+}
+
+// Error
+{
+  "success": false,
+  "message": "Validation failed",
+  "errors": {
+    "title": ["The title field is required."]
+  }
+}
+
+// Paginated List
+{
+  "success": true,
+  "data": [ ... ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 5,
+    "per_page": 15,
+    "total": 72
+  }
+}
+```
+
+---
+
+## 6. Report Assignment to School Divisions
+
+### 6.1 School Divisions (Example)
+
+| Division | Code | Handles |
+|---|---|---|
+| Sarana & Prasarana | `sarpras` | Facility damage, broken furniture, AC issues |
+| Kesiswaan | `kesiswaan` | Student discipline, bullying, student conflicts |
+| Kurikulum | `kurikulum` | Teaching issues, schedule problems |
+| Tata Usaha | `tu` | Administrative issues, lost documents |
+| IT / Teknologi | `it` | Computer labs, WiFi, projector issues |
+| Kebersihan & Keamanan | `kebersihan` | Cleanliness, security, parking |
+
+### 6.2 Assignment Workflow
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: Reporter creates report
+    Pending --> Assigned: Admin assigns to division
+    Assigned --> InProgress: Division Head starts work
+    InProgress --> Resolved: Division Head marks resolved
+    Resolved --> Closed: Admin closes report
+    InProgress --> Assigned: Reassigned to another division
+    Pending --> Rejected: Admin rejects (invalid report)
+    Rejected --> [*]
+    Closed --> [*]
+```
+
+### 6.3 How Assignment Works
+
+1. **Reporter** selects a **category** when creating a report (e.g. "Kerusakan AC")
+2. Each **category** has a **suggested division** (FK to `divisions` table)
+3. **Admin** sees the suggested division and can confirm or override it
+4. Once assigned, the **Division Head** receives a notification
+5. Admin can **reassign** to a different division if needed
+
+### 6.4 Database Schema (Key Tables)
+
+```mermaid
+erDiagram
+    users {
+        bigint id PK
+        string name
+        string email
+        string password
+        enum role "student|teacher|staff|division_head|admin"
+        bigint division_id FK "nullable, for division_head"
+        timestamps timestamps
+    }
+
+    divisions {
+        bigint id PK
+        string name
+        string code
+        string description
+        timestamps timestamps
+    }
+
+    categories {
+        bigint id PK
+        string name
+        bigint default_division_id FK "suggested division"
+        timestamps timestamps
+    }
+
+    reports {
+        bigint id PK
+        string title
+        text description
+        enum urgency "low|medium|high|critical"
+        enum status "pending|assigned|in_progress|resolved|closed|rejected"
+        bigint user_id FK "reporter"
+        bigint category_id FK
+        bigint division_id FK "nullable, assigned division"
+        bigint assigned_by FK "nullable, admin who assigned"
+        timestamps timestamps
+    }
+
+    attachments {
+        bigint id PK
+        bigint report_id FK
+        string file_path
+        string file_name
+        string mime_type
+        timestamps timestamps
+    }
+
+    comments {
+        bigint id PK
+        bigint report_id FK
+        bigint user_id FK
+        text body
+        timestamps timestamps
+    }
+
+    notifications {
+        uuid id PK
+        string type
+        bigint notifiable_id
+        string notifiable_type
+        json data
+        timestamp read_at "nullable"
+        timestamps timestamps
+    }
+
+    users ||--o{ reports : "creates"
+    users ||--o{ comments : "writes"
+    users }o--o| divisions : "heads"
+    divisions ||--o{ reports : "handles"
+    divisions ||--o{ categories : "default for"
+    categories ||--o{ reports : "categorized as"
+    reports ||--o{ attachments : "has"
+    reports ||--o{ comments : "has"
+```
+
+---
+
+## Summary
+
+| Aspect | Decision |
+|---|---|
+| Architecture | Decoupled SPA (React) + REST API (Laravel) |
+| Auth | Laravel Sanctum (cookie-based SPA auth) |
+| Roles | 5 roles — 3 reporter types + Division Head + Admin |
+| Assignment | Category → suggested Division → Admin confirms |
+| Status Flow | Pending → Assigned → In Progress → Resolved → Closed |
+| API Style | RESTful JSON with consistent response format |
+| Storage | Local filesystem for attachments |
+| Notifications | Laravel Notifications (database driver) |
+
+> [!NOTE]
+> This architecture is designed to be **simple and achievable** for a student software engineering project while still following real-world best practices (separation of concerns, RESTful design, role-based access control).
