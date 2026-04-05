@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Eye, Edit2, X, Send, CheckCircle2, Clock, AlertCircle, XCircle } from 'lucide-react';
 import api from '../../services/api';
 import { useOutletContext, Link } from 'react-router-dom';
+import ImageCarousel from '../../components/ImageCarousel';
 
 const STATUS_OPTIONS = [
   { value: 'pending', label: 'Baru', color: '#3b82f6', bg: '#eff6ff', icon: AlertCircle },
@@ -240,15 +241,12 @@ const PengajuanMasuk = () => {
                                     {selectedReport.description}
                                 </p>
                             </div>
-                            {selectedReport.photo_path && (
+                            {(selectedReport.photo_paths?.length > 0 || selectedReport.photo_path) && (
                                 <div>
-                                    <label style={{ fontSize: 12, fontWeight: 700, color: '#999', textTransform: 'uppercase' }}>Bukti Foto</label>
-                                    <img 
-                                        src={`http://localhost:8000/storage/${selectedReport.photo_path}`} 
-                                        alt="Bukti" 
-                                        style={{ width: '100%', maxHeight: 280, objectFit: 'cover', borderRadius: 10, marginTop: 4, border: '1px solid #e5e7eb' }}
-                                        onError={(e) => { e.target.style.display = 'none'; }}
-                                    />
+                                    <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#999', textTransform: 'uppercase', marginBottom: 8 }}>Bukti Foto</label>
+                                    <div style={{ marginTop: 4 }}>
+                                        <ImageCarousel paths={selectedReport.photo_paths?.length > 0 ? selectedReport.photo_paths : selectedReport.photo_path} />
+                                    </div>
                                 </div>
                             )}
 

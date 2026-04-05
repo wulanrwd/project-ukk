@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
 
 const LoginPage = () => {
@@ -41,7 +41,7 @@ const LoginPage = () => {
       {/* Left Side (Gradient and Logo) */}
       <div className="hidden md:flex md:w-1/2 relative bg-gradient-to-br from-rose-500 to-purple-800 overflow-hidden items-center justify-center">
         {/* Curved overlay to create the arc shape from the design */}
-        <div className="absolute top-0 right-0 bottom-0 w-[20%] bg-white" style={{ clipPath: 'ellipse(100% 100% at 100% 50%)' }}></div>
+        <div className="absolute top-0 right-0 bottom-0 w-[25%] bg-white" style={{ borderRadius: '100% 0 0 100% / 50% 0 0 50%' }}></div>
         
         <div className="relative z-10 flex flex-col items-center text-white px-10 text-center mr-16">
           {/* Megaphone Icon */}
@@ -59,7 +59,7 @@ const LoginPage = () => {
 
       {/* Right Side (Form) */}
       <div className="flex-1 flex items-center justify-center p-8 bg-white">
-        <div className="w-full max-w-md bg-[#f0f0f0] rounded-[2rem] p-10 sm:p-14">
+        <div className="w-full max-w-md bg-[#f0f0f0] rounded-[2.5rem] p-10 sm:p-14 shadow-lg">
           
           <h2 className="text-3xl font-extrabold text-gray-900 text-center mb-10 tracking-wide">
             Login
@@ -83,7 +83,7 @@ const LoginPage = () => {
                 <input
                   type="text"
                   required
-                  className="w-full bg-[#e8e4e1] text-gray-900 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-400 placeholder-gray-500 text-sm"
+                  className="w-full bg-[#e8e4e1] text-gray-900 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-400 placeholder-gray-500 text-sm"
                   placeholder="Masukkan Username ..."
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
@@ -100,7 +100,7 @@ const LoginPage = () => {
                   <input
                     type={showPassword ? "text" : "password"}
                     required
-                    className="w-full bg-[#e8e4e1] text-gray-900 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-400 placeholder-gray-500 text-sm pr-10"
+                    className="w-full bg-[#e8e4e1] text-gray-900 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-400 placeholder-gray-500 text-sm pr-10"
                     placeholder="Masukkan Password ..."
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -130,14 +130,14 @@ const LoginPage = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="bg-[#da3232] text-white font-bold text-sm px-8 py-2.5 rounded hover:bg-red-700 transition disabled:opacity-50"
+                className="bg-[#da3232] text-white font-bold text-sm px-8 py-2.5 rounded-xl hover:bg-red-700 transition disabled:opacity-50"
               >
                 {isLoading ? 'Loading...' : 'Masuk'}
               </button>
             </div>
 
             <div className="text-center mt-6 text-xs text-gray-600 font-medium">
-              Belum punya akun? <a href="#" className="text-red-600 hover:underline hover:text-red-700 font-bold uppercase">Daftar Disini</a>
+              Belum punya akun? <Link to="/register" className="text-red-600 hover:underline hover:text-red-700 font-bold uppercase">Daftar Disini</Link>
             </div>
 
           </form>

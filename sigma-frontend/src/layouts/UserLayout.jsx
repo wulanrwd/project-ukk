@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Home, PlusCircle, ClipboardList, MessageSquare, User as UserIcon, LogOut, Bell } from 'lucide-react';
 import api from '../services/api';
+import UserNotificationBell from '../components/UserNotificationBell';
 import './UserLayout.css';
 
 const UserLayout = () => {
@@ -53,7 +54,7 @@ const UserLayout = () => {
       <aside className="user-sidebar">
         <div className="user-sidebar-logo">
           <div className="logo-icon">
-            <Bell size={16} />
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
           </div>
           <span className="logo-text">SIGMA</span>
         </div>
@@ -66,10 +67,6 @@ const UserLayout = () => {
           <NavLink to="/dashboard/buat-pengajuan" className={({isActive}) => isActive ? "user-nav-item active" : "user-nav-item"}>
             <PlusCircle size={18} />
             <span>Buat Pengajuan</span>
-          </NavLink>
-          <NavLink to="/dashboard/riwayat" className={({isActive}) => isActive ? "user-nav-item active" : "user-nav-item"}>
-            <ClipboardList size={18} />
-            <span>Riwayat Pengajuan</span>
           </NavLink>
           <NavLink to="/dashboard/status-tanggapan" className={({isActive}) => isActive ? "user-nav-item active" : "user-nav-item"}>
             <MessageSquare size={18} />
@@ -103,6 +100,9 @@ const UserLayout = () => {
 
       {/* Main Content */}
       <main className="user-content">
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
+          <UserNotificationBell />
+        </div>
         <Outlet context={{ user, refreshUser: fetchUser }} />
       </main>
     </div>

@@ -5,7 +5,8 @@ import {
   CheckCircle2, 
   Users,
   Eye,
-  Edit2
+  Edit2,
+  Calendar
 } from 'lucide-react';
 import {
   Chart as ChartJS,
@@ -52,17 +53,25 @@ const AdminIndex = () => {
   const [dashboardData, setDashboardData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [period, setPeriod] = useState('all');
+
+  const PERIOD_OPTIONS = [
+    { value: 'all', label: 'Semua' },
+    { value: '1d', label: 'Hari Ini' },
+    { value: '7d', label: '7 Hari' },
+    { value: '30d', label: '30 Hari' },
+    { value: '180d', label: '6 Bulan' },
+  ];
 
   useEffect(() => {
     fetchDashboard();
-    // Auto-refresh every 30 seconds for live updates
     const interval = setInterval(fetchDashboard, 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [period]);
 
   const fetchDashboard = async () => {
     try {
-      const response = await api.get('/admin/dashboard');
+      const response = await api.get(`/admin/dashboard?period=${period}`);
       setDashboardData(response.data);
       setError(null);
     } catch (err) {
@@ -129,6 +138,27 @@ const AdminIndex = () => {
 
   return (
     <>
+      {/* Period Filter */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16, gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'white', borderRadius: 12, padding: '4px 6px', border: '1px solid #e5e7eb' }}>
+          <Calendar size={14} color="#6b7280" style={{ marginLeft: 6 }} />
+          {PERIOD_OPTIONS.map(opt => (
+            <button 
+              key={opt.value}
+              onClick={() => setPeriod(opt.value)}
+              style={{
+                padding: '6px 14px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                fontSize: 12, fontWeight: 600, transition: 'all 0.2s',
+                background: period === opt.value ? '#e03131' : 'transparent',
+                color: period === opt.value ? 'white' : '#6b7280',
+              }}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Stats Grid */}
       <section className="admin-stats-grid">
         <div className="admin-stat-card">

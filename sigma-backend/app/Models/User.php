@@ -12,11 +12,6 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
     protected $fillable = [
         'name',
         'identifier',
@@ -24,6 +19,9 @@ class User extends Authenticatable
         'password',
         'role',
         'profile_photo',
+        'status',
+        'kelas',
+        'jurusan',
     ];
 
     /**
@@ -48,5 +46,15 @@ class User extends Authenticatable
     public function reports()
     {
         return $this->hasMany(Report::class);
+    }
+
+    public function teacherRoles()
+    {
+        return $this->hasMany(TeacherRole::class);
+    }
+
+    public function activityLogs()
+    {
+        return $this->hasMany(ActivityLog::class);
     }
 }

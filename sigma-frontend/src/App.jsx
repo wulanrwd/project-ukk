@@ -3,13 +3,13 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
 import ReportDetailPage from './pages/ReportDetailPage';
 
 // User Layout & Pages
 import UserLayout from './layouts/UserLayout';
 import Beranda from './pages/user/Beranda';
 import BuatPengajuan from './pages/user/BuatPengajuan';
-import RiwayatPengajuan from './pages/user/RiwayatPengajuan';
 import StatusTanggapan from './pages/user/StatusTanggapan';
 import ProfilSaya from './pages/user/ProfilSaya';
 
@@ -20,6 +20,8 @@ import PengajuanMasuk from './pages/admin/PengajuanMasuk';
 import Statistik from './pages/admin/Statistik';
 import RiwayatLaporan from './pages/admin/RiwayatLaporan';
 import Pengaturan from './pages/admin/Pengaturan';
+import KelolaUser from './pages/admin/KelolaUser';
+import VerifikasiPengguna from './pages/admin/VerifikasiPengguna';
 
 // Simple Private Route Component
 const PrivateRoute = ({ children, allowedRoles }) => {
@@ -43,6 +45,7 @@ function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
         
         {/* User Routes with Nested Layout */}
         <Route 
@@ -55,7 +58,6 @@ function App() {
         >
           <Route index element={<Beranda />} />
           <Route path="buat-pengajuan" element={<BuatPengajuan />} />
-          <Route path="riwayat" element={<RiwayatPengajuan />} />
           <Route path="status-tanggapan" element={<StatusTanggapan />} />
           <Route path="profil" element={<ProfilSaya />} />
           <Route path="reports/:id" element={<ReportDetailPage />} />
@@ -74,6 +76,8 @@ function App() {
           <Route path="pengajuan" element={<PengajuanMasuk />} />
           <Route path="statistik" element={<Statistik />} />
           <Route path="riwayat" element={<RiwayatLaporan />} />
+          <Route path="verifikasi" element={<VerifikasiPengguna />} />
+          <Route path="kelola-user" element={<KelolaUser />} />
           <Route path="pengaturan" element={<Pengaturan />} />
           <Route path="reports/:id" element={<ReportDetailPage />} />
         </Route>

@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, FileText, BarChart3, History, Settings, Search, Bell, User as UserIcon, LogOut } from 'lucide-react';
+import { LayoutDashboard, FileText, BarChart3, History, Settings, Search, Bell, User as UserIcon, LogOut, Users, ShieldAlert } from 'lucide-react';
 import api from '../services/api';
+import AdminNotificationBell from '../components/AdminNotificationBell';
 import '../pages/AdminDashboard.css';
 
 const ROLE_LABELS = {
-  admin: 'Administrator',
+  admin: 'Super Admin',
   tatib: 'Tata Tertib',
   bk: 'Bimbingan Konseling',
   sarpras: 'Sarana Prasarana',
@@ -36,6 +37,7 @@ const AdminLayout = () => {
     if (path.includes('/pengajuan')) return 'Pengajuan Masuk';
     if (path.includes('/statistik')) return 'Statistik';
     if (path.includes('/riwayat')) return 'Riwayat Laporan';
+    if (path.includes('/kelola-user')) return 'Kelola User';
     if (path.includes('/pengaturan')) return 'Pengaturan';
     if (path.includes('/reports/')) return 'Detail Laporan';
     return 'Dashboard';
@@ -54,6 +56,7 @@ const AdminLayout = () => {
 
   const roleLabel = ROLE_LABELS[user?.role] || user?.role || 'Admin';
   const userName = user?.name || 'Admin';
+  const isSuperAdmin = user?.role === 'admin';
 
   return (
     <div className="admin-dashboard">
@@ -83,6 +86,18 @@ const AdminLayout = () => {
             <History size={20} />
             <span>Riwayat Laporan</span>
           </NavLink>
+          {isSuperAdmin && (
+            <>
+              <NavLink to="/admin/verifikasi" className={({isActive}) => isActive ? "admin-nav-item active" : "admin-nav-item"}>
+                <ShieldAlert size={20} />
+                <span>Verifikasi Profil</span>
+              </NavLink>
+              <NavLink to="/admin/kelola-user" className={({isActive}) => isActive ? "admin-nav-item active" : "admin-nav-item"}>
+                <Users size={20} />
+                <span>Kelola User</span>
+              </NavLink>
+            </>
+          )}
           <NavLink to="/admin/pengaturan" className={({isActive}) => isActive ? "admin-nav-item active" : "admin-nav-item"}>
             <Settings size={20} />
             <span>Pengaturan</span>
@@ -91,8 +106,12 @@ const AdminLayout = () => {
 
         <div className="admin-sidebar-footer">
           <div className="admin-user-info">
-            <div className="admin-avatar">
-              <UserIcon size={20} />
+            <div className="admin-avatar" style={{ overflow: 'hidden' }}>
+              {user?.profile_photo ? (
+                <img src={`http://localhost:8000/storage/${user.profile_photo}`} alt="Admin" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
+              ) : (
+                <UserIcon size={20} />
+              )}
             </div>
             <div>
               <div style={{fontSize:'14px', fontWeight:600}}>{userName}</div>
@@ -110,18 +129,19 @@ const AdminLayout = () => {
         <header className="admin-header">
           <h1>{getPageTitle()}</h1>
           <div className="admin-header-actions">
-            <div className="admin-search-bar">
-              <Search size={18} className="text-gray-400" />
-              <input 
-                type="text" 
-                placeholder="Cari Laporan..." 
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-            <div className="admin-notif-btn">
-              <Bell size={20} />
-              <div className="admin-notif-badge">3</div>
+            {!['/admin/pengaturan', '/admin/kelola-user', '/admin/verifikasi'].includes(location.pathname) && (
+              <div className="admin-search-bar">
+                <Search size={18} className="text-gray-400" />
+                <input 
+                  type="text" 
+                  placeholder="Cari Laporan..." 
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+            )}
+            <div className="admin-notif-btn" style={{ background: 'none', border: 'none', padding: 0 }}>
+              <AdminNotificationBell />
             </div>
           </div>
         </header>

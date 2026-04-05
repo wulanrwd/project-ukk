@@ -17,8 +17,13 @@ class Report extends Model
         'title',
         'description',
         'photo_path',
+        'photo_paths',
         'is_anonymous',
         'status',
+    ];
+
+    protected $casts = [
+        'photo_paths' => 'array',
     ];
 
     public function user(): BelongsTo

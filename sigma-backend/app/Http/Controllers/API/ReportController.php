@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 
 use App\Models\Report;
 use App\Models\Category;
+use App\Models\Notification;
 
 class ReportController extends Controller
 {
@@ -51,16 +52,21 @@ class ReportController extends Controller
         ];
 
         if ($category->requires_photo) {
-            $rules['photo'] = 'required|image|mimes:jpeg,png,jpg|max:2048';
+            $rules['photos'] = 'required|array|min:1|max:3';
+            $rules['photos.*'] = 'image|mimes:jpeg,png,jpg|max:2048';
         } else {
-            $rules['photo'] = 'nullable|image|mimes:jpeg,png,jpg|max:2048';
+            $rules['photos'] = 'nullable|array|max:3';
+            $rules['photos.*'] = 'image|mimes:jpeg,png,jpg|max:2048';
         }
 
         $request->validate($rules);
 
-        $photoPath = null;
-        if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store('reports', 'public');
+        $photoPaths = [];
+        if ($request->hasFile('photos')) {
+            foreach ($request->file('photos') as $photo) {
+                $path = $photo->store('reports', 'public');
+                $photoPaths[] = $path;
+            }
         }
 
         $report = Report::create([
@@ -68,8 +74,15 @@ class ReportController extends Controller
             'title' => $request->title,
             'category_id' => $request->category_id,
             'description' => $request->description,
-            'photo_path' => $photoPath,
+            'photo_paths' => count($photoPaths) > 0 ? $photoPaths : null,
+            'photo_path' => count($photoPaths) > 0 ? $photoPaths[0] : null, // keep this for backward compatibility
             'is_anonymous' => $request->is_anonymous ?? false,
+        ]);
+
+        \App\Models\ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'create_report',
+            'description' => 'Membuat laporan keluhan baru dengan judul: ' . $request->title
         ]);
 
         return response()->json(['message' => 'Report submitted successfully', 'data' => $report], 201);
@@ -114,6 +127,16 @@ class ReportController extends Controller
             'body' => $request->body,
         ]);
 
+        if (auth()->user()->role !== 'student' && auth()->user()->role !== 'teacher') {
+            Notification::create([
+                'user_id' => $report->user_id,
+                'report_id' => $report->id,
+                'type' => 'new_comment',
+                'title' => 'Pesan Baru dari Admin',
+                'message' => 'Admin membalas laporan #'.$report->id.' Anda.',
+            ]);
+        }
+
         return response()->json(['message' => 'Comment added', 'comment' => $comment->load('user')], 201);
     }
 
@@ -138,6 +161,7 @@ class ReportController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
+        $oldStatus = $report->status;
         $report->update(['status' => $request->status]);
 
         // If admin/division head provides a response, add it as a comment
@@ -145,6 +169,26 @@ class ReportController extends Controller
             $report->comments()->create([
                 'user_id' => $user->id,
                 'body' => $request->response,
+            ]);
+            
+            Notification::create([
+                'user_id' => $report->user_id,
+                'report_id' => $report->id,
+                'type' => 'new_comment',
+                'title' => 'Tanggapan & Update Status',
+                'message' => 'Admin mengubah status dan memberi tanggapan laporan #'.$report->id.'.',
+                'old_status' => $oldStatus,
+                'new_status' => $request->status,
+            ]);
+        } else {
+            Notification::create([
+                'user_id' => $report->user_id,
+                'report_id' => $report->id,
+                'type' => 'status_update',
+                'title' => 'Status Laporan #'.$report->id.' Diperbarui',
+                'message' => 'Laporan Anda telah diubah statusnya.',
+                'old_status' => $oldStatus,
+                'new_status' => $request->status,
             ]);
         }
 
