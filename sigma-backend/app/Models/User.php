@@ -20,6 +20,7 @@ class User extends Authenticatable
         'role',
         'profile_photo',
         'status',
+        'is_flagged',
         'kelas',
         'jurusan',
     ];
@@ -41,6 +42,7 @@ class User extends Authenticatable
      */
     protected $casts = [
         'password' => 'hashed',
+        'is_flagged' => 'boolean',
     ];
 
     public function reports()
@@ -56,5 +58,21 @@ class User extends Authenticatable
     public function activityLogs()
     {
         return $this->hasMany(ActivityLog::class);
+    }
+
+    // Point system relationships
+    public function userPoint()
+    {
+        return $this->hasOne(UserPoint::class);
+    }
+
+    public function pointTransactions()
+    {
+        return $this->hasMany(PointTransaction::class);
+    }
+
+    public function redemptions()
+    {
+        return $this->hasMany(Redemption::class);
     }
 }

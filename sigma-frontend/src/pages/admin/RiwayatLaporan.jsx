@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Eye, Trash2, Filter, X, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { Eye, Trash2, Filter, X, ChevronLeft, ChevronRight, RotateCcw, Download } from 'lucide-react';
 import api from '../../services/api';
 import { useOutletContext } from 'react-router-dom';
 
@@ -147,8 +147,44 @@ const RiwayatLaporan = () => {
                     borderRadius: 12, padding: '16px 20px', marginBottom: 24,
                     border: '1px solid #fecaca'
                 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, color: '#e03131', fontWeight: 600, fontSize: 14 }}>
-                        <Filter size={16} /> Filter Laporan
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#e03131', fontWeight: 600, fontSize: 14 }}>
+                            <Filter size={16} /> Filter Laporan
+                        </div>
+                        <button
+                            onClick={async () => {
+                                try {
+                                    const params = new URLSearchParams();
+                                    if (filterStatus) params.append('status', filterStatus);
+                                    if (filterCategory) params.append('category', filterCategory);
+                                    if (filterDivisi) params.append('divisi', filterDivisi);
+                                    if (searchTerm) params.append('search', searchTerm);
+                                    const response = await api.get(`/admin/riwayat/export?${params.toString()}`, {
+                                        responseType: 'blob',
+                                    });
+                                    const url = window.URL.createObjectURL(new Blob([response.data]));
+                                    const link = document.createElement('a');
+                                    link.href = url;
+                                    link.setAttribute('download', `laporan_sigma_${new Date().toISOString().slice(0,10)}.xlsx`);
+                                    document.body.appendChild(link);
+                                    link.click();
+                                    link.remove();
+                                    window.URL.revokeObjectURL(url);
+                                } catch (error) {
+                                    console.error('Export error:', error);
+                                    alert('Gagal mengexport laporan');
+                                }
+                            }}
+                            style={{
+                                padding: '8px 16px', borderRadius: 8,
+                                border: '1.5px solid #059669', background: '#ecfdf5',
+                                color: '#059669', fontSize: 13, fontWeight: 600,
+                                cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
+                                transition: 'all 0.2s',
+                            }}
+                        >
+                            <Download size={14} /> Export Excel
+                        </button>
                     </div>
                     <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
                         <div style={{ flex: 1, minWidth: 160 }}>

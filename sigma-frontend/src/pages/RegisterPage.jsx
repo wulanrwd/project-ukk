@@ -32,11 +32,11 @@ const RegisterPage = () => {
     try {
       const response = await api.post('/register', formData);
       setSuccess('Registrasi berhasil! Mengarahkan ke dashboard...');
-      
+
       const { access_token, user } = response.data;
       localStorage.setItem('auth_token', access_token);
       localStorage.setItem('user_role', user.role);
-      
+
       setTimeout(() => {
         navigate('/dashboard');
       }, 1500);
@@ -59,10 +59,10 @@ const RegisterPage = () => {
 
   return (
     <div className="min-h-screen flex bg-white font-sans">
-      
+
       <div className="hidden md:flex md:w-1/2 relative bg-gradient-to-br from-rose-500 to-purple-800 overflow-hidden items-center justify-center">
         <div className="absolute top-0 right-0 bottom-0 w-[25%] bg-white" style={{ borderRadius: '100% 0 0 100% / 50% 0 0 50%' }}></div>
-        
+
         <div className="relative z-10 flex flex-col items-center text-white px-10 text-center mr-16">
           <svg className="w-16 h-16 mb-4" fill="currentColor" viewBox="0 0 20 20">
             <path d="M7.333 3.5V2H6v1.5H3a1 1 0 00-1 1v5a1 1 0 001 1h1.565l2.422 4.037A1 1 0 007.844 15H9a1 1 0 001-1v-1h.333c1.9 0 3.737-.589 5.257-1.638C16.94 10.435 18 8.812 18 7c0-1.812-1.06-3.435-2.41-4.362A9.97 9.97 0 0010.333 1H9a1 1 0 00-1 1v1.5h-.667zm3.667 8V3.5h.333c1.332 0 2.62.41 3.667 1.135C15.89 5.244 16.5 6.068 16.5 7s-.61 1.756-1.5 2.365a6.52 6.52 0 01-3.667 1.135h-.333z" />
@@ -78,7 +78,7 @@ const RegisterPage = () => {
 
       <div className="flex-1 flex items-center justify-center p-8 bg-white overflow-y-auto">
         <div className="w-full max-w-md bg-[#f0f0f0] rounded-[2.5rem] p-8 sm:p-10 my-8 shadow-lg">
-          
+
           <h2 className="text-3xl font-extrabold text-gray-900 text-center mb-8 tracking-wide">
             Daftar
           </h2>
@@ -109,7 +109,7 @@ const RegisterPage = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-gray-900 mb-1">Username / NISN / NIP</label>
+              <label className="block text-sm font-bold text-gray-900 mb-1">Username</label>
               <input
                 type="text"
                 name="identifier"
@@ -159,7 +159,7 @@ const RegisterPage = () => {
                   onChange={handleChange}
                   minLength="6"
                 />
-                <div 
+                <div
                   className="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer text-gray-500"
                   onClick={() => setShowPassword(!showPassword)}
                 >

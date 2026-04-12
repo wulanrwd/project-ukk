@@ -20,6 +20,7 @@ const PengajuanMasuk = () => {
     const [showDetailModal, setShowDetailModal] = useState(false);
     const [newStatus, setNewStatus] = useState('');
     const [responseText, setResponseText] = useState('');
+    const [rejectionReason, setRejectionReason] = useState('');
     const [isUpdating, setIsUpdating] = useState(false);
     const [updateMessage, setUpdateMessage] = useState('');
 
@@ -47,24 +48,34 @@ const PengajuanMasuk = () => {
         setSelectedReport(report);
         setNewStatus(report.status);
         setResponseText('');
+        setRejectionReason('');
         setUpdateMessage('');
         setShowStatusModal(true);
     };
 
     const handleUpdateStatus = async () => {
         if (!selectedReport || !newStatus) return;
+        // Require rejection reason when rejecting
+        if (newStatus === 'rejected' && !rejectionReason) {
+            setUpdateMessage('Pilih alasan penolakan');
+            return;
+        }
         setIsUpdating(true);
         setUpdateMessage('');
         try {
-            await api.patch(`/reports/${selectedReport.id}/status`, {
+            const payload = {
                 status: newStatus,
                 response: responseText || null,
-            });
+            };
+            if (newStatus === 'rejected') {
+                payload.rejection_reason = rejectionReason;
+            }
+            await api.patch(`/reports/${selectedReport.id}/status`, payload);
             setUpdateMessage('Status berhasil diperbarui!');
             setTimeout(() => {
                 setShowStatusModal(false);
                 setSelectedReport(null);
-                fetchReports(); // Refresh the list
+                fetchReports();
             }, 800);
         } catch (error) {
             setUpdateMessage(error.response?.data?.message || 'Gagal memperbarui status');
@@ -335,6 +346,44 @@ const PengajuanMasuk = () => {
                                 })}
                             </div>
                         </div>
+
+                        {/* Rejection Reason Dropdown — only shown when status is 'rejected' */}
+                        {newStatus === 'rejected' && (
+                            <div style={{ marginBottom: 16 }}>
+                                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#444', marginBottom: 8 }}>
+                                    Alasan Penolakan <span style={{ color: '#dc2626' }}>*</span>
+                                </label>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                    {[
+                                        { value: 'unproven', label: 'Tidak terbukti setelah investigasi', pts: '0 poin', ptsColor: '#666' },
+                                        { value: 'irrelevant', label: 'Laporan tidak relevan / salah kategori', pts: '-2 poin', ptsColor: '#d97706' },
+                                        { value: 'fake', label: 'Laporan palsu / manipulatif', pts: '-10 poin', ptsColor: '#dc2626' },
+                                    ].map(opt => (
+                                        <button
+                                            key={opt.value}
+                                            type="button"
+                                            onClick={() => setRejectionReason(opt.value)}
+                                            style={{
+                                                padding: '10px 14px', borderRadius: 10, cursor: 'pointer',
+                                                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                                                fontSize: 13, fontWeight: 500, transition: 'all 0.2s',
+                                                border: rejectionReason === opt.value ? '2px solid #dc2626' : '2px solid #e5e7eb',
+                                                background: rejectionReason === opt.value ? '#fef2f2' : 'white',
+                                                color: rejectionReason === opt.value ? '#dc2626' : '#555',
+                                                textAlign: 'left',
+                                            }}
+                                        >
+                                            <span>{opt.label}</span>
+                                            <span style={{
+                                                fontSize: 11, fontWeight: 700, color: opt.ptsColor,
+                                                background: rejectionReason === opt.value ? 'rgba(220,38,38,0.1)' : '#f3f4f6',
+                                                padding: '2px 8px', borderRadius: 6,
+                                            }}>{opt.pts}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
 
                         <div style={{ marginBottom: 16 }}>
                             <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#444', marginBottom: 6 }}>

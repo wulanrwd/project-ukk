@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, FileText, BarChart3, History, Settings, Search, Bell, User as UserIcon, LogOut, Users, ShieldAlert } from 'lucide-react';
+import { LayoutDashboard, FileText, BarChart3, History, Settings, Search, Bell, User as UserIcon, LogOut, Users, ShieldAlert, Menu, X, ShoppingBag, ScanLine } from 'lucide-react';
 import api from '../services/api';
 import AdminNotificationBell from '../components/AdminNotificationBell';
 import '../pages/AdminDashboard.css';
@@ -18,6 +18,12 @@ const AdminLayout = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // Close sidebar on route change
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     fetchUser();
@@ -38,6 +44,8 @@ const AdminLayout = () => {
     if (path.includes('/statistik')) return 'Statistik';
     if (path.includes('/riwayat')) return 'Riwayat Laporan';
     if (path.includes('/kelola-user')) return 'Kelola User';
+    if (path.includes('/kopsis')) return 'Kelola Kopsis';
+    if (path.includes('/scanner')) return 'Scanner Kopsis';
     if (path.includes('/pengaturan')) return 'Pengaturan';
     if (path.includes('/reports/')) return 'Detail Laporan';
     return 'Dashboard';
@@ -60,8 +68,13 @@ const AdminLayout = () => {
 
   return (
     <div className="admin-dashboard">
+      {/* Mobile Overlay */}
+      {isMobileMenuOpen && (
+        <div className="mobile-overlay open" onClick={() => setIsMobileMenuOpen(false)}></div>
+      )}
+
       {/* Sidebar */}
-      <aside className="admin-sidebar">
+      <aside className={`admin-sidebar ${isMobileMenuOpen ? 'open' : ''}`}>
         <div className="admin-sidebar-logo">
           <div className="logo-icon">
             <Bell size={20} />
@@ -96,7 +109,17 @@ const AdminLayout = () => {
                 <Users size={20} />
                 <span>Kelola User</span>
               </NavLink>
+              <NavLink to="/admin/kopsis" className={({isActive}) => isActive ? "admin-nav-item active" : "admin-nav-item"}>
+                <ShoppingBag size={20} />
+                <span>Kelola Kopsis</span>
+              </NavLink>
             </>
+          )}
+          {(user?.role === 'admin' || user?.role === 'kopsis') && (
+            <NavLink to="/admin/scanner" className={({isActive}) => isActive ? "admin-nav-item active" : "admin-nav-item"}>
+              <ScanLine size={20} />
+              <span>Scanner Kopsis</span>
+            </NavLink>
           )}
           <NavLink to="/admin/pengaturan" className={({isActive}) => isActive ? "admin-nav-item active" : "admin-nav-item"}>
             <Settings size={20} />
@@ -127,7 +150,12 @@ const AdminLayout = () => {
       {/* Main Content Area */}
       <main className="admin-content">
         <header className="admin-header">
-          <h1>{getPageTitle()}</h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <button className="mobile-menu-btn" onClick={() => setIsMobileMenuOpen(true)}>
+              <Menu size={24} />
+            </button>
+            <h1>{getPageTitle()}</h1>
+          </div>
           <div className="admin-header-actions">
             {!['/admin/pengaturan', '/admin/kelola-user', '/admin/verifikasi'].includes(location.pathname) && (
               <div className="admin-search-bar">

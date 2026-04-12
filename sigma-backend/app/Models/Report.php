@@ -20,6 +20,7 @@ class Report extends Model
         'photo_paths',
         'is_anonymous',
         'status',
+        'rejection_reason',
     ];
 
     protected $casts = [

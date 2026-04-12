@@ -8,9 +8,17 @@ use Illuminate\Http\Request;
 use App\Models\Report;
 use App\Models\Category;
 use App\Models\Notification;
+use App\Services\PointService;
 
 class ReportController extends Controller
 {
+    protected PointService $pointService;
+
+    public function __construct(PointService $pointService)
+    {
+        $this->pointService = $pointService;
+    }
+
     public function index()
     {
         $user = auth()->user();
@@ -142,13 +150,20 @@ class ReportController extends Controller
 
     public function updateStatus(Request $request, $id)
     {
-        $request->validate([
+        $rules = [
             'status' => 'required|in:pending,in_progress,resolved,rejected',
             'response' => 'nullable|string',
-        ]);
+        ];
+
+        // Validate rejection_reason when status is rejected
+        if ($request->status === 'rejected') {
+            $rules['rejection_reason'] = 'required|in:unproven,irrelevant,fake';
+        }
+
+        $request->validate($rules);
 
         $user = auth()->user();
-        $report = Report::with('category')->findOrFail($id);
+        $report = Report::with(['category', 'user'])->findOrFail($id);
         
         // Only admin or the responsible division head can update status
         if ($user->role === 'admin') {
@@ -162,7 +177,13 @@ class ReportController extends Controller
         }
 
         $oldStatus = $report->status;
-        $report->update(['status' => $request->status]);
+
+        // Build update data
+        $updateData = ['status' => $request->status];
+        if ($request->status === 'rejected' && $request->has('rejection_reason')) {
+            $updateData['rejection_reason'] = $request->rejection_reason;
+        }
+        $report->update($updateData);
 
         // If admin/division head provides a response, add it as a comment
         if ($request->filled('response')) {
@@ -192,9 +213,81 @@ class ReportController extends Controller
             ]);
         }
 
+        // === POINT SYSTEM INTEGRATION ===
+        // Only award/deduct points for verified, non-anonymous reporters
+        $reporter = $report->user;
+        $canAwardPoints = $reporter
+            && !$report->is_anonymous
+            && in_array($reporter->role, ['student', 'teacher'])
+            && $reporter->status === 'verified';
+
+        if ($canAwardPoints) {
+            $reportTitle = $report->title ?? 'Laporan #' . $report->id;
+
+            if ($request->status === 'resolved') {
+                // +10 points for resolved report
+                $this->pointService->awardPoints(
+                    $reporter->id,
+                    $report->id,
+                    10,
+                    'Laporan diselesaikan: ' . $reportTitle,
+                    'earned',
+                    'Poin Diterima! 💎',
+                    "Laporan kamu '{$reportTitle}' telah diselesaikan. Kamu mendapat +10 poin! 💎"
+                );
+            } elseif ($request->status === 'rejected' && $request->has('rejection_reason')) {
+                $this->handleRejectionPoints($reporter->id, $report->id, $reportTitle, $request->rejection_reason);
+            }
+        }
+
         return response()->json([
             'message' => 'Status updated successfully', 
             'data' => $report->load(['category', 'user', 'comments.user'])
         ]);
+    }
+
+    /**
+     * Handle point changes for rejected reports based on rejection reason.
+     */
+    private function handleRejectionPoints(int $userId, int $reportId, string $reportTitle, string $reason): void
+    {
+        switch ($reason) {
+            case 'unproven':
+                // 0 points, but still notify
+                Notification::create([
+                    'user_id'   => $userId,
+                    'report_id' => $reportId,
+                    'type'      => 'point_update',
+                    'title'     => 'Info Poin',
+                    'message'   => "Laporan kamu '{$reportTitle}' ditolak setelah investigasi. Tidak ada perubahan poin.",
+                ]);
+                break;
+
+            case 'irrelevant':
+                // -2 points
+                $this->pointService->awardPoints(
+                    $userId,
+                    $reportId,
+                    -2,
+                    'Laporan tidak relevan: ' . $reportTitle,
+                    'deducted',
+                    'Pengurangan Poin',
+                    "Laporan kamu '{$reportTitle}' ditolak (tidak relevan). -2 poin dikurangi."
+                );
+                break;
+
+            case 'fake':
+                // -10 points
+                $this->pointService->awardPoints(
+                    $userId,
+                    $reportId,
+                    -10,
+                    'Laporan palsu/manipulatif: ' . $reportTitle,
+                    'deducted',
+                    'Pengurangan Poin',
+                    "Laporan kamu '{$reportTitle}' ditolak karena terdeteksi tidak valid. -10 poin dikurangi."
+                );
+                break;
+        }
     }
 }

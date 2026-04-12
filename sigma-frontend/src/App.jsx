@@ -12,6 +12,7 @@ import Beranda from './pages/user/Beranda';
 import BuatPengajuan from './pages/user/BuatPengajuan';
 import StatusTanggapan from './pages/user/StatusTanggapan';
 import ProfilSaya from './pages/user/ProfilSaya';
+import PoinSaya from './pages/user/PoinSaya';
 
 // Admin Layout & Pages
 import AdminLayout from './layouts/AdminLayout';
@@ -22,6 +23,10 @@ import RiwayatLaporan from './pages/admin/RiwayatLaporan';
 import Pengaturan from './pages/admin/Pengaturan';
 import KelolaUser from './pages/admin/KelolaUser';
 import VerifikasiPengguna from './pages/admin/VerifikasiPengguna';
+import KelolaKopsis from './pages/admin/KelolaKopsis';
+
+// Kopsis Layout & Pages
+import KopsisScanner from './pages/kopsis/KopsisScanner';
 
 // Simple Private Route Component
 const PrivateRoute = ({ children, allowedRoles }) => {
@@ -60,6 +65,7 @@ function App() {
           <Route path="buat-pengajuan" element={<BuatPengajuan />} />
           <Route path="status-tanggapan" element={<StatusTanggapan />} />
           <Route path="profil" element={<ProfilSaya />} />
+          <Route path="poin" element={<PoinSaya />} />
           <Route path="reports/:id" element={<ReportDetailPage />} />
         </Route>
 
@@ -67,7 +73,7 @@ function App() {
         <Route 
           path="/admin" 
           element={
-            <PrivateRoute allowedRoles={['tatib', 'bk', 'osis', 'sarpras', 'admin']}>
+            <PrivateRoute allowedRoles={['tatib', 'bk', 'osis', 'sarpras', 'admin', 'kopsis']}>
               <AdminLayout />
             </PrivateRoute>
           }
@@ -78,6 +84,8 @@ function App() {
           <Route path="riwayat" element={<RiwayatLaporan />} />
           <Route path="verifikasi" element={<VerifikasiPengguna />} />
           <Route path="kelola-user" element={<KelolaUser />} />
+          <Route path="kopsis" element={<KelolaKopsis />} />
+          <Route path="scanner" element={<KopsisScanner />} />
           <Route path="pengaturan" element={<Pengaturan />} />
           <Route path="reports/:id" element={<ReportDetailPage />} />
         </Route>

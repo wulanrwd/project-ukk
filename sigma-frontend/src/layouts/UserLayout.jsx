@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Home, PlusCircle, ClipboardList, MessageSquare, User as UserIcon, LogOut, Bell } from 'lucide-react';
+import { Home, PlusCircle, ClipboardList, MessageSquare, User as UserIcon, LogOut, Bell, Menu, X, Gem } from 'lucide-react';
 import api from '../services/api';
 import UserNotificationBell from '../components/UserNotificationBell';
 import './UserLayout.css';
@@ -8,6 +8,12 @@ import './UserLayout.css';
 const UserLayout = () => {
   const [user, setUser] = useState(null);
   const navigate = useNavigate();
+  const location = window.location; // or useLocation() from react-router-dom if imported
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     fetchUser();
@@ -50,8 +56,13 @@ const UserLayout = () => {
 
   return (
     <div className="user-dashboard">
+      {/* Mobile Overlay */}
+      {isMobileMenuOpen && (
+        <div className="mobile-overlay open" onClick={() => setIsMobileMenuOpen(false)}></div>
+      )}
+
       {/* Sidebar */}
-      <aside className="user-sidebar">
+      <aside className={`user-sidebar ${isMobileMenuOpen ? 'open' : ''}`}>
         <div className="user-sidebar-logo">
           <div className="logo-icon">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
@@ -72,6 +83,12 @@ const UserLayout = () => {
             <MessageSquare size={18} />
             <span>Status & Tanggapan</span>
           </NavLink>
+          {user?.status === 'verified' && (
+            <NavLink to="/dashboard/poin" className={({isActive}) => isActive ? "user-nav-item active" : "user-nav-item"}>
+              <Gem size={18} />
+              <span>Poin Saya</span>
+            </NavLink>
+          )}
           <NavLink to="/dashboard/profil" className={({isActive}) => isActive ? "user-nav-item active" : "user-nav-item"}>
             <UserIcon size={18} />
             <span>Profil Saya</span>
@@ -100,7 +117,10 @@ const UserLayout = () => {
 
       {/* Main Content */}
       <main className="user-content">
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
+        <div className="user-header-mobile">
+          <button className="mobile-menu-btn" onClick={() => setIsMobileMenuOpen(true)}>
+            <Menu size={24} />
+          </button>
           <UserNotificationBell />
         </div>
         <Outlet context={{ user, refreshUser: fetchUser }} />

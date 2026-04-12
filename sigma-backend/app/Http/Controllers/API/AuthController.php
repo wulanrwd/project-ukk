@@ -79,7 +79,7 @@ class AuthController extends Controller
             'password'   => 'sometimes|nullable|string|min:6',
         ];
 
-        // Conditional validation and lock mechanism
+        // Conditional validation
         if ($user->status !== 'verified') {
             $rules['name'] = 'sometimes|string|max:255|regex:/^[a-zA-Z\s]+$/|min:3';
             if ($user->role === 'student') {
@@ -88,8 +88,30 @@ class AuthController extends Controller
             } elseif ($user->role === 'teacher') {
                 $rules['roles'] = 'required|array';
                 $rules['roles.*'] = Rule::in(['wali_kelas', 'guru_mapel']);
-                $rules['kelas_diampu'] = 'required_if:roles.*,wali_kelas|nullable|string|max:255';
-                $rules['mata_pelajaran'] = 'required_if:roles.*,guru_mapel|nullable|string|max:255';
+                
+                $rules['kelas_diampu'] = [
+                    'nullable',
+                    'string',
+                    'max:255',
+                    function ($attribute, $value, $fail) use ($request) {
+                        $roles = $request->input('roles', []);
+                        if (in_array('wali_kelas', $roles) && empty($value)) {
+                            $fail('Kelas diampu wajib diisi jika peran mencakup Wali Kelas.');
+                        }
+                    }
+                ];
+
+                $rules['mata_pelajaran'] = [
+                    'nullable',
+                    'string',
+                    'max:255',
+                    function ($attribute, $value, $fail) use ($request) {
+                        $roles = $request->input('roles', []);
+                        if (in_array('guru_mapel', $roles) && empty($value)) {
+                            $fail('Mata pelajaran wajib diisi jika peran mencakup Guru Mapel.');
+                        }
+                    }
+                ];
             }
         }
 

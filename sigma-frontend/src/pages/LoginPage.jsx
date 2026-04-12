@@ -17,12 +17,12 @@ const LoginPage = () => {
 
     try {
       const response = await api.post('/login', { identifier, password });
-      
+
       const { access_token, user } = response.data;
-      
+
       localStorage.setItem('auth_token', access_token);
       localStorage.setItem('user_role', user.role);
-      
+
       if (['student', 'teacher'].includes(user.role)) {
         navigate('/dashboard');
       } else {
@@ -37,12 +37,12 @@ const LoginPage = () => {
 
   return (
     <div className="min-h-screen flex bg-white font-sans">
-      
+
       {/* Left Side (Gradient and Logo) */}
       <div className="hidden md:flex md:w-1/2 relative bg-gradient-to-br from-rose-500 to-purple-800 overflow-hidden items-center justify-center">
         {/* Curved overlay to create the arc shape from the design */}
         <div className="absolute top-0 right-0 bottom-0 w-[25%] bg-white" style={{ borderRadius: '100% 0 0 100% / 50% 0 0 50%' }}></div>
-        
+
         <div className="relative z-10 flex flex-col items-center text-white px-10 text-center mr-16">
           {/* Megaphone Icon */}
           <svg className="w-16 h-16 mb-4" fill="currentColor" viewBox="0 0 20 20">
@@ -60,7 +60,7 @@ const LoginPage = () => {
       {/* Right Side (Form) */}
       <div className="flex-1 flex items-center justify-center p-8 bg-white">
         <div className="w-full max-w-md bg-[#f0f0f0] rounded-[2.5rem] p-10 sm:p-14 shadow-lg">
-          
+
           <h2 className="text-3xl font-extrabold text-gray-900 text-center mb-10 tracking-wide">
             Login
           </h2>
@@ -73,12 +73,12 @@ const LoginPage = () => {
             )}
 
             <div className="space-y-5">
-              
+
               {/* Username Field */}
               <div>
                 <label className="flex items-center text-sm font-bold text-gray-900 mb-2">
                   <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" /></svg>
-                  Username / NISN / NIP
+                  Username
                 </label>
                 <input
                   type="text"
@@ -106,7 +106,7 @@ const LoginPage = () => {
                     onChange={(e) => setPassword(e.target.value)}
                   />
                   {/* Eye icon for password */}
-                  <div 
+                  <div
                     className="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer text-gray-500"
                     onClick={() => setShowPassword(!showPassword)}
                   >

@@ -5,6 +5,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\API\AuthController;
 use App\Http\Controllers\API\ReportController;
 use App\Http\Controllers\API\NotificationController;
+use App\Http\Controllers\API\PointController;
+use App\Http\Controllers\API\KopsisMenuController;
+use App\Http\Controllers\API\ReportExportController;
 use App\Http\Controllers\AdminController;
 use App\Models\Category;
 
@@ -51,7 +54,11 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::get('/user', function (Request $request) {
-        return $request->user();
+        $user = $request->user();
+        if ($user->role === 'teacher') {
+            $user->load('teacherRoles');
+        }
+        return $user;
     });
 
     // User Profile Endpoints
@@ -65,4 +72,20 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Notification Endpoints (Admin)
     Route::get('/admin/notifications', [NotificationController::class, 'adminNotifications']);
+
+    // === POINT SYSTEM ROUTES ===
+    Route::get('/points', [PointController::class, 'index']);
+    Route::get('/points/history', [PointController::class, 'history']);
+    Route::post('/redeem', [PointController::class, 'redeem']);
+    Route::post('/redeem/verify', [PointController::class, 'verify']);
+    Route::get('/kopsis-menus', [PointController::class, 'menus']);
+
+    // === ADMIN KOPSIS MENU MANAGEMENT (Super Admin only) ===
+    Route::get('/admin/kopsis-menus', [KopsisMenuController::class, 'index']);
+    Route::post('/admin/kopsis-menus', [KopsisMenuController::class, 'store']);
+    Route::put('/admin/kopsis-menus/{id}', [KopsisMenuController::class, 'update']);
+    Route::delete('/admin/kopsis-menus/{id}', [KopsisMenuController::class, 'destroy']);
+
+    // === EXCEL EXPORT ===
+    Route::get('/admin/riwayat/export', [ReportExportController::class, 'export']);
 });

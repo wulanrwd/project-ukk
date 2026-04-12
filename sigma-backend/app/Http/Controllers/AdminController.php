@@ -287,7 +287,7 @@ class AdminController extends Controller
             'identifier' => 'required|string|max:255|unique:users,identifier',
             'email' => 'nullable|email|max:255',
             'password' => 'required|string|min:6',
-            'role' => ['required', Rule::in(['admin', 'tatib', 'bk', 'sarpras', 'osis'])],
+            'role' => ['required', Rule::in(['admin', 'tatib', 'bk', 'sarpras', 'osis', 'kopsis'])],
         ]);
 
         $newUser = User::create([

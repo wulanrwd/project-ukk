@@ -12,7 +12,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // Expire pending redemptions and refund points every minute
+        $schedule->command('redemptions:expire')->everyMinute();
     }
 
     /**

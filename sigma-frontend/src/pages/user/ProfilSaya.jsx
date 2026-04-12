@@ -10,6 +10,7 @@ const ProfilSaya = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editData, setEditData] = useState({ name: '', email: '', identifier: '', kelas: '', jurusan: '', roles: [], kelas_diampu: '', mata_pelajaran: '' });
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
 
   useEffect(() => {
     fetchReports();
@@ -17,9 +18,9 @@ const ProfilSaya = () => {
 
   useEffect(() => {
     if (user) {
-      setEditData({ 
-        name: user.name || '', 
-        email: user.email || '', 
+      setEditData({
+        name: user.name || '',
+        email: user.email || '',
         identifier: user.identifier || '',
         kelas: user.kelas || '',
         jurusan: user.jurusan || '',
@@ -76,7 +77,7 @@ const ProfilSaya = () => {
   const handleLogout = async () => {
     try {
       await api.post('/logout');
-    } catch (error) {}
+    } catch (error) { }
     localStorage.removeItem('auth_token');
     localStorage.removeItem('user_role');
     localStorage.removeItem('user_name');
@@ -86,12 +87,18 @@ const ProfilSaya = () => {
 
   const handleSaveProfile = async () => {
     setIsSaving(true);
+    setSaveError(null);
     try {
       await api.put('/user/profile', editData);
       await refreshUser();
       setShowEditModal(false);
     } catch (error) {
       console.error('Error updating profile:', error);
+      if (error.response?.data?.errors) {
+        setSaveError(Object.values(error.response.data.errors).flat().join(', '));
+      } else {
+        setSaveError(error.response?.data?.message || 'Gagal menyimpan profil.');
+      }
     } finally {
       setIsSaving(false);
     }
@@ -147,11 +154,11 @@ const ProfilSaya = () => {
             <input type="file" accept="image/*" onChange={handlePhotoUpload} style={{ display: 'none' }} />
           </label>
         </div>
-        <h2>{user?.name || 'User'} 
+        <h2>{user?.name || 'User'}
           {['student', 'teacher'].includes(user?.role) && (
-             <span className={`badge ${getUserStatusClass(user?.status)}`} style={{marginLeft: '10px', fontSize: '0.6em', verticalAlign: 'middle'}}>
-               {getUserStatusLabel(user?.status)}
-             </span>
+            <span className={`badge ${getUserStatusClass(user?.status)}`} style={{ marginLeft: '10px', fontSize: '0.6em', verticalAlign: 'middle' }}>
+              {getUserStatusLabel(user?.status)}
+            </span>
           )}
         </h2>
         <span className="role-label">{getRoleLabel()}</span>
@@ -167,7 +174,7 @@ const ProfilSaya = () => {
           <div className="info-label">Email</div>
           <div className="info-value">{user?.email || '-'}</div>
         </div>
-        
+
         {user?.role === 'student' && (
           <>
             <div className="profil-info-card">
@@ -244,10 +251,16 @@ const ProfilSaya = () => {
         <div className="modal-overlay" onClick={() => setShowEditModal(false)}>
           <div className="modal-content" onClick={e => e.stopPropagation()}>
             <h3>Update Profil {user?.status === 'verified' && <span className="text-xs text-green-600 font-bold ml-2">(Terverifikasi)</span>}</h3>
-            
+
             {user?.status === 'rejected' && (
               <div className="bg-red-100 text-red-700 p-3 rounded mb-4 text-sm font-semibold">
-                Mohon perbaiki profil Anda untuk memverifikasi akun ini. 
+                Mohon perbaiki profil Anda untuk memverifikasi akun ini.
+              </div>
+            )}
+
+            {saveError && (
+              <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded text-sm relative mb-4">
+                {saveError}
               </div>
             )}
 
@@ -262,7 +275,7 @@ const ProfilSaya = () => {
               />
             </div>
             <div className="form-group">
-              <label>Username / NISN / NIP</label>
+              <label>Username</label>
               <input
                 type="text"
                 className="form-input"
@@ -313,28 +326,28 @@ const ProfilSaya = () => {
                   <label className="mb-2 font-bold block text-sm">Pilih Peran Guru (Bisa pilih lebih dari satu)</label>
                   <div className="flex gap-4">
                     <label className="flex items-center gap-2">
-                       <input 
-                         type="checkbox" 
-                         checked={editData.roles.includes('wali_kelas')}
-                         onChange={(e) => {
-                           if (e.target.checked) setEditData({...editData, roles: [...editData.roles, 'wali_kelas']});
-                           else setEditData({...editData, roles: editData.roles.filter(r => r !== 'wali_kelas')});
-                         }}
-                         disabled={user?.status === 'verified'}
-                       />
-                       Wali Kelas
+                      <input
+                        type="checkbox"
+                        checked={editData.roles.includes('wali_kelas')}
+                        onChange={(e) => {
+                          if (e.target.checked) setEditData({ ...editData, roles: [...editData.roles, 'wali_kelas'] });
+                          else setEditData({ ...editData, roles: editData.roles.filter(r => r !== 'wali_kelas') });
+                        }}
+                        disabled={user?.status === 'verified'}
+                      />
+                      Wali Kelas
                     </label>
                     <label className="flex items-center gap-2">
-                       <input 
-                         type="checkbox" 
-                         checked={editData.roles.includes('guru_mapel')}
-                         onChange={(e) => {
-                           if (e.target.checked) setEditData({...editData, roles: [...editData.roles, 'guru_mapel']});
-                           else setEditData({...editData, roles: editData.roles.filter(r => r !== 'guru_mapel')});
-                         }}
-                         disabled={user?.status === 'verified'}
-                       />
-                       Guru Mapel
+                      <input
+                        type="checkbox"
+                        checked={editData.roles.includes('guru_mapel')}
+                        onChange={(e) => {
+                          if (e.target.checked) setEditData({ ...editData, roles: [...editData.roles, 'guru_mapel'] });
+                          else setEditData({ ...editData, roles: editData.roles.filter(r => r !== 'guru_mapel') });
+                        }}
+                        disabled={user?.status === 'verified'}
+                      />
+                      Guru Mapel
                     </label>
                   </div>
                 </div>
@@ -369,7 +382,7 @@ const ProfilSaya = () => {
               </div>
             )}
 
-            <div className="modal-actions" style={{marginTop: '20px'}}>
+            <div className="modal-actions" style={{ marginTop: '20px' }}>
               <button className="btn-cancel" onClick={() => setShowEditModal(false)}>Batal</button>
               <button className="btn-save" onClick={handleSaveProfile} disabled={isSaving}>
                 {isSaving ? 'Menyimpan...' : 'Simpan'}
